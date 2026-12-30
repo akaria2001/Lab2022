@@ -38,7 +38,7 @@ def check_instance_exists(instance):
         return False
 
 
-def create_instance(instance, image, secureboot, type, cpu, ram, root_disk, tag):
+def create_instance(instance, image, secureboot, type, cpu, process_qty, ram, root_disk, tag):
     user_data = read_user_data()
     if(secureboot == 0):
         securebootflag = "false"
@@ -57,7 +57,7 @@ def create_instance(instance, image, secureboot, type, cpu, ram, root_disk, tag)
             path = '/dev/kvm'
             if(os.path.exists(path)):
                 format_text.print_blue("KVM is supported on host will create QEMU VM")
-                lxc_init = f'lxc launch {image} {instance}-{type} --vm -c security.secureboot={securebootflag} -c limits.cpu={cpu} -c limits.memory={ram} -d root,size={root_disk} -c user.comment={protected} -c user.user-data="{user_data}"'
+                lxc_init = f'lxc launch {image} {instance}-{type} --vm -c security.secureboot={securebootflag} -c limits.cpu={cpu} -c limits.processes={process_qty} -c limits.memory={ram} -d root,size={root_disk} -c user.comment={protected} -c user.user-data="{user_data}"'
                 format_text.print_blue(f"Running command : {lxc_init}")
                 # Work around as subprocess not playing nice with my lxc_init command when using user-data flag, commenting out the cmd.call to use os.system, will look for better solution in future.
                 os.system(lxc_init)
@@ -65,7 +65,7 @@ def create_instance(instance, image, secureboot, type, cpu, ram, root_disk, tag)
             else:
                 format_text.print_red("KVM is not supported on host will not create QEMU VM")
         else:
-            lxc_init = f'lxc launch -p default {image} {instance}-{type} -c limits.cpu={cpu} -c limits.memory={ram} -c user.comment={protected} -c user.user-data="{user_data}"'
+            lxc_init = f'lxc launch -p default {image} {instance}-{type} -c limits.cpu={cpu} -c limits.processes={process_qty} -c limits.memory={ram} -d root,size={root_disk} -c user.comment={protected} -c user.user-data="{user_data}"'
             format_text.print_blue(f"Running command : {lxc_init}")
             # Work around as subprocess not playing nice with my lxc_init command when using user-data flag, commenting out the cmd.call to use os.system, will look for better solution in future.
             os.system(lxc_init)
@@ -113,10 +113,11 @@ def main():
             secureboot = linux_stack[instance]['secureboot']
             type_ = linux_stack[instance]['type']
             cpu = linux_stack[instance]['cpu']
+            process_qty = linux_stack[instance]['processes']
             ram = linux_stack[instance]['ram']
             root_disk = linux_stack[instance]['root_disk']
             protected = linux_stack[instance]['protected']
-            create_instance(instance, image, secureboot, type_, cpu, ram, root_disk, protected)
+            create_instance(instance, image, secureboot, type_, cpu, process_qty, ram, root_disk, protected)
             time.sleep(15)
         if(check_instance_health(instance, linux_stack[instance]['type'])):
             time.sleep(60)
